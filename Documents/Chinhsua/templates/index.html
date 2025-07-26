@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>ĐIỀU KHIỂN ROV</title>
+  <style>
+    body {
+      font-family: Arial;
+      margin: 0;
+      display: flex;
+      height: 100vh;
+    }
+
+    .left {
+      width: 55%;
+      background: #f6f4f4;
+      padding: 10px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .right {
+      width: 45%;
+      background: #f6f4f4;
+      padding: 10px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .camera-box {
+      width: 100%;
+      max-width: 720px;
+      aspect-ratio: 4 / 3;
+      background: black;
+      overflow: hidden;
+      border-radius: 15px;
+    }
+
+    .camera-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    h1, h2 {
+      text-align: center;
+      margin: 10px 0;
+    }
+    h3 {
+      margin: 10px 0 0 10px;
+      text-align: left;
+      align-self: flex-start;
+    }
+
+    .button-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      margin: 5px 0;
+    }
+
+    .vertical-controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      margin: 5px 0;
+    }
+    button {
+      padding: 10px;
+      font-size: 13px;
+      border-radius: 8px;
+      background-color: white;
+      border: 2px solid #ccc;
+      transition: background-color 0.2s;
+    }
+
+    button:active {
+      background-color: #ccc;
+    }
+    button.active {
+    background-color: #ccc !important;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .sensor-group {
+      margin: 20px 0;
+      text-align: center;
+    }
+    .sensor-row {
+      display: flex;
+      justify-content: flex-start;
+      gap: 10px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+      padding-left: 10px;
+    }
+    .sensor-label {
+    align-self: center;
+    font-weight: bold;
+    font-size: 16px;
+    min-width: 130px;
+    }
+    .sensor-box {
+      background-color: #fff;
+      border: 2px solid #ccc;
+      border-radius: 10px;
+      padding: 10px 20px;
+      font-size: 14px;
+      min-width: 100px;
+      text-align: center;
+      box-shadow: 1px 1px 5px rgba(0,0,0,0.1);
+    }
+    #controls,
+    #ps2ImageContainer {
+      display: none;
+      text-align: center;
+      margin: 30px 0;
+    }
+    #ps2ImageContainer img {
+      max-width: 250px;
+      opacity: 0.8;
+    }
+    .mode-switch {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .ps2-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  justify-items: center;
+  margin-top: 10px;
+}
+.ps2-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  align-items: start;
+  justify-items: center;
+  width: 100%;
+  max-width: 600px;
+  margin: 20px auto;
+  gap: 20px;
+}
+.ps2-column.dpad {
+  margin-left: 0;
+}
+.ps2-column.face-buttons {
+  margin-left: -60px; 
+}
+.ps2-column.center {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  gap: 30px;
+  margin-top: 60px;
+}
+.ps2-column {
+  display: grid;
+  grid-template-areas:
+    ".   up   ."
+    "left . right"
+    ".  down  .";
+  grid-template-columns: 40px 40px 40px;
+  grid-template-rows: 40px 40px 40px;
+  gap: 5px;
+}
+.ps2-button {
+  background-color: #eee;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-weight: bold;
+  min-width: 40px;
+  text-align: center;
+  transition: background-color 0.3s;
+}
+.ps2-button.active {
+  background-color: red;
+  color: white;
+}
+.joystick-container {
+  width: 75px;
+  height: 75px;
+  background: #e0e0e0;
+  border: 3px solid #666;
+  border-radius: 50%;
+  position: relative;
+  touch-action: none;
+  user-select: none;
+}
+.joystick-stick {
+  width: 30px;
+  height: 30px;
+  background: red;
+  border-radius: 50%;
+  position: absolute;
+  top: 22.5px;
+  left: 22.5px;
+  cursor: grab;
+}
+    #output {
+      margin-top: 20px;
+      font-size: 18px;
+    }
+#ps2Buttons {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.joystick-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 40px; /* ← khoảng cách giữa 2 joystick, bạn có thể điều chỉnh ví dụ: 30px, 50px */
+  margin: 65px 0;
+}
+  </style>
+</head>
+<body>
+
+  <div class="left">
+    <h2>🎥 VIDEO STREAM</h2>
+    <div class="camera-box">
+      <img src="http://192.168.137.53:5000/video_feed">
+    </div>
+
+    <div>
+      <h2>SENSOR GY-91</h2>
+      <div class="sensor-group sensor-row">
+  <div class="sensor-label">Gia tốc kế</div>
+  <div class="sensor-box">acc_X: <span id="acc_x">0</span></div>
+  <div class="sensor-box">acc_Y: <span id="acc_y">0</span></div>
+  <div class="sensor-box">acc_Z: <span id="acc_z">0</span></div>
+</div>
+<div class="sensor-group sensor-row">
+  <div class="sensor-label">Con quay</div>
+  <div class="sensor-box">gyro_X: <span id="gyro_x">0</span></div>
+  <div class="sensor-box">gyro_Y: <span id="gyro_y">0</span></div>
+  <div class="sensor-box">gyro_Z: <span id="gyro_z">0</span></div>
+</div>
+<div class="sensor-group sensor-row">
+  <div class="sensor-label">Góc Đã Tính</div>
+  <div class="sensor-box">Pitch: <span id="calculated_pitch">0</span></div>
+  <div class="sensor-box">Roll: <span id="calculated_roll">0</span></div>
+  <div class="sensor-box">Yaw: <span id="calculated_yaw">0</span></div>
+</div>
+<div class="sensor-group sensor-row">
+  <div class="sensor-label">Nhiệt độ, Áp suất</div>
+  <div class="sensor-box">Nhiệt độ: <span id="temp">0</span> °C</div>
+  <div class="sensor-box">Áp suất: <span id="pressure">0</span> hPa</div>
+</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="right">
+    <h1>🎮 Điều khiển ROV</h1>
+
+  <div class="mode-switch">
+    <label>
+      <input type="checkbox" id="autoToggle" onchange="toggleAutoMode()" />
+      <span id="autoModeLabel">Chế độ: Manual</span>
+  </label>
+  <div id="targetInput" style="display: none; margin: 10px 0;">
+  <label><strong>Nhập tọa độ mục tiêu:</strong></label><br>
+    ACC_X <input id="setpoint_accx" type="txt" id="target_x"  style="width: 60px;">
+    ACC_Y <input id="setpoint_accy" type="text" id="target_y"  style="width: 60px;">
+    ACC_Z <input id="setpoint_accz" type="text" id="target_z"  style="width: 60px;">
+    <button onclick="sendTargetCoordinates()">Gửi</button>
+  </div>
+    <label>
+      <input type="checkbox" id="modeSwitch" onchange="toggleMode()" />
+      <span id="modeLabel">Chế độ: Tay cầm PS2</span>
+    </label>
+  </div>
+
+  <!--HÀNG TRÊN: PWM WEB + Setpoints cùng trên 1 hàng -->
+  <div style="display: flex; align-items: flex-start; justify-content: space-around;">
+    <!-- PWM WEB -->
+    <div id="pwmContainer" style="display: flex; flex-direction: column; align-items: center;">
+      <label for="pwmSlider" style="font-weight: bold; font-size: 16px;">
+        PWM WEB:
+      </label>
+      <input 
+        type="range" 
+        id="pwmSlider" 
+        min="0" max="255" 
+        value="0" 
+        style="width: 150px;" 
+        oninput="sendPWM(this.value)">
+      <div id="pwmValue" style="font-size: 18px; font-weight: bold;">
+        0
+      </div>
+    </div>
+         <div id="pidSection" style="display: flex; align-items: center; gap: 20px; margin-top: 10px; padding-left: 15px;">
+  <label style="font-weight: bold; font-size: 16px;">Chế độ PID:</label>
+  <input type="checkbox" id="pidToggle" onchange="togglePIDMode()">
+  <span id="pidStatusText" style="font-size: 16px; color: red;">Không ở chế độ PID</span>
+</div>
+
+    <!-- Bộ nhập Setpoints (luôn hiển thị) -->
+    <div id="setpointContainer" style="margin-left: 30px;">
+      <label style="font-size: 16px; font-weight: bold;">
+        Nhập Setpoint để tính toán PID:
+      </label>
+      <div style="display: flex; justify-content: space-around; gap: 10px; margin-top: 5px;">
+        <div>
+          <label>Pitch</label>
+          <input id="setpoint_pitch" type="text" style="width: 60px;" onchange="sendSetpoints()" />
+        </div>
+        <div>
+          <label>Yaw</label>
+          <input id="setpoint_yaw" type="text" style="width: 60px;" onchange="sendSetpoints()" />
+        </div>
+        <div>
+          <label>Roll</label>
+          <input id="setpoint_roll" type="text" style="width: 60px;" onchange="sendSetpoints()" />
+        </div>
+        <div>
+          <label>Độ sâu</label>
+          <input id="setpoint_dosau" type="text" style="width: 60px;" onchange="sendSetpoints()" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+<div id="ps2ImageContainer">
+  <div id="ps2Buttons" style="margin-top: 20px;">
+    <h3>Trạng thái nút tay cầm</h3>
+    <div class="ps2-layout">
+
+      <div class="ps2-column dpad">
+        <div class="ps2-button" id="btn_up" style="grid-area: up;">↑</div>
+        <div class="ps2-button" id="btn_left" style="grid-area: left;">←</div>
+        <div class="ps2-button" id="btn_right" style="grid-area: right;">→</div>
+        <div class="ps2-button" id="btn_down" style="grid-area: down;">↓</div>
+      </div>
+
+       <div class="joystick-row">
+  <div>
+    <div class="joystick-container" id="joystickLeft">
+      <div class="joystick-stick" id="stickLeft"></div>
+    </div>
+    <div id="outputLeft">X: 0, Y: 0</div>
+  </div>
+  <div>
+    <div class="joystick-container" id="joystickRight">
+      <div class="joystick-stick" id="stickRight"></div>
+    </div>
+     <div id="outputRight">X: 0, Y: 0</div>
+  </div>
+</div>
+      
+      <div class="ps2-column face-buttons">
+        <div class="ps2-button" id="btn_1" style="grid-area: up;">1</div>
+        <div class="ps2-button" id="btn_3" style="grid-area: left;">3</div>
+        <div class="ps2-button" id="btn_4" style="grid-area: right;">4</div>
+        <div class="ps2-button" id="btn_2" style="grid-area: down;">2</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="controls">
+  <div class="control-area button-grid">
+    <button 
+      data-cmds="Tientrai"
+      onmousedown="startMouseCommand('Tientrai')" 
+      onmouseup="stopMouseCommand('Tientrai')" 
+      onmouseleave="stopMouseCommand('Tientrai')">
+      <img src="{{ url_for('static', filename='svg/leftup.svg') }}" width="30" height="30">
+    </button>
+    <button 
+      data-cmds="Tien"
+      onmousedown="startMouseCommand('Tien')" 
+      onmouseup="stopMouseCommand('Tien')" 
+      onmouseleave="stopMouseCommand('Tien')">
+      <img src="{{ url_for('static', filename='svg/up.svg') }}" width="30" height="30">
+    </button>
+    <button 
+      data-cmds="Tienphai"
+      onmousedown="startMouseCommand('Tienphai')" 
+      onmouseup="stopMouseCommand('Tienphai')" 
+      onmouseleave="stopMouseCommand('Tienphai')">
+      <img src="{{ url_for('static', filename='svg/rightup.svg') }}" width="30" height="30">
+    </button>
+    <button 
+      data-cmds="Trai"
+      onmousedown="startMouseCommand('Trai')" 
+      onmouseup="stopMouseCommand('Trai')" 
+      onmouseleave="stopMouseCommand('Trai')">
+      <img src="{{ url_for('static', filename='svg/left.svg') }}" width="30" height="30">
+    </button>
+    <button data-cmds="Dung" 
+      onmousedown="startMouseCommand('Dung')" 
+      onmouseup="stopMouseCommand('Dung')" 
+      onmouseleave="stopMouseCommand('Dung')">
+      <img src="{{ url_for('static', filename='svg/stop.svg') }}" width="30" height="30">
+    </button>
+    <button 
+      data-cmds="Phai"
+      onmousedown="startMouseCommand('Phai')" 
+      onmouseup="stopMouseCommand('Phai')" 
+      onmouseleave="stopMouseCommand('Phai')">
+    <img src="{{ url_for('static', filename='svg/right.svg') }}" width="30" height="30">
+  </button>
+    <button 
+      data-cmds="Luitrai"
+      onmousedown="startMouseCommand('Luitrai')" 
+      onmouseup="stopMouseCommand('Luitrai')" 
+      onmouseleave="stopMouseCommand('Luitrai')">
+    <img src="{{ url_for('static', filename='svg/leftdown.svg') }}" width="30" height="30">
+  </button>
+    <button 
+      data-cmds="Lui"
+      onmousedown="startMouseCommand('Lui')" 
+      onmouseup="stopMouseCommand('Lui')" 
+      onmouseleave="stopMouseCommand('Lui')">
+    <img src="{{ url_for('static', filename='svg/down.svg') }}" width="30" height="30">
+  </button>
+    <button 
+      data-cmds="Luiphai"
+      onmousedown="startMouseCommand('Luiphai')" 
+      onmouseup="stopMouseCommand('Luiphai')" 
+      onmouseleave="stopMouseCommand('Luiphai')"> 
+    <img src="{{ url_for('static', filename='svg/rightdown.svg') }}" width="30" height="30">
+  </button>
+    <button 
+      data-cmds="Quaytrai"
+      onmousedown="startMouseCommand('Quaytrai')" 
+      onmouseup="stopMouseCommand('Quaytrai')" 
+      onmouseleave="stopMouseCommand('Quaytrai')">
+      <img src="{{ url_for('static', filename='svg/rotateleft.svg') }}" width="30" height="30">
+    </button>
+    <button disabled style="visibility: hidden;">-</button>
+    <button 
+      data-cmds="Quayphai"
+      onmousedown="startMouseCommand('Quayphai')" 
+      onmouseup="stopMouseCommand('Quayphai')" 
+      onmouseleave="stopMouseCommand('Quayphai')">
+      <img src="{{ url_for('static', filename='svg/rotateright.svg') }}" width="30" height="30">
+    </button>
+  </div>
+  <div class="vertical-controls">
+    <button data-cmds="Lan" 
+      onmousedown="startMouseCommand('Lan')" 
+      onmouseup="stopMouseCommand('Lan')" 
+      onmouseleave="stopMouseCommand('Lan')">
+    <img src="{{ url_for('static', filename='svg/dive.svg') }}" width="30" height="30">
+  </button>
+    <button disabled style="visibility: hidden;">-</button>
+    <button data-cmds="Noi" 
+      onmousedown="startMouseCommand('Noi')" 
+      onmouseup="stopMouseCommand('Noi')" 
+      onmouseleave="stopMouseCommand('Noi')">
+    <img src="{{ url_for('static', filename='svg/float.svg') }}" width="30" height="30">
+  </button>
+  </div>
+  <div class="control-area button-grid" style="grid-template-columns: repeat(4, 1fr);">
+    <button data-cmds="Nghientruoc_Down" 
+      onmousedown="startMouseCommand('Nghientruoc_Down')" 
+      onmouseup="stopMouseCommand('Nghientruoc_Down')" 
+      onmouseleave="stopMouseCommand('Nghientruoc_Down')">
+      <img src="{{ url_for('static', filename='svg/leanfont.svg') }}" width="30" height="30">
+    </button>
+    <button data-cmds="Nghientrai_Down" 
+      onmousedown="startMouseCommand('Nghientrai_Down')" 
+      onmouseup="stopMouseCommand('Nghientrai_Down')" 
+      onmouseleave="stopMouseCommand('Nghientrai_Down')">
+    <img src="{{ url_for('static', filename='svg/leanback.svg') }}" width="30" height="30">
+  </button>
+    <button data-cmds="Nghienphai_Down"
+      onmousedown="startMouseCommand('Nghienphai_Down')" 
+      onmouseup="stopMouseCommand('Nghienphai_Down')" 
+      onmouseleave="stopMouseCommand('Nghienphai_Down')">
+      <img src="{{ url_for('static', filename='svg/leanleft.svg') }}" width="30" height="30">
+    </button>
+    <button data-cmds="Nghiensau_Down" 
+      onmousedown="startMouseCommand('Nghiensau_Down')" 
+      onmouseup="stopMouseCommand('Nghiensau_Down')" 
+      onmouseleave="stopMouseCommand('Nghiensau_Down')">
+      <img src="{{ url_for('static', filename='svg/leanright.svg') }}" width="30" height="30">
+    </button>
+  </div>
+  <div class="control-area button-grid" style="grid-template-columns: repeat(4, 1fr);">
+    <button data-cmds="Nghientruoc_Up" 
+      onmousedown="startMouseCommand('Nghientruoc_Up')" 
+      onmouseup="stopMouseCommand()" 
+      onmouseleave="stopMouseCommand()">Nghiên Trước (Up)</button>
+    <button data-cmds="Nghientrai_Up" 
+      onmousedown="startMouseCommand('Nghientrai_Up')" 
+      onmouseup="stopMouseCommand()" 
+      onmouseleave="stopMouseCommand()">Nghiên Trái (Up)</button>
+    <button data-cmds="Nghienphai_Up" 
+      onmousedown="startMouseCommand('Nghienphai_Up')" 
+      onmouseup="stopMouseCommand()" 
+      onmouseleave="stopMouseCommand()">Nghiên Phải (Up)</button>
+    <button data-cmds="Nghiensau_Up" 
+      onmousedown="startMouseCommand('Nghiensau_Up')" 
+      onmouseup="stopMouseCommand()" 
+      onmouseleave="stopMouseCommand()">Nghiên Sau (Up)</button>
+  </div> 
+  <div class="control-area button-grid">
+    <button data-cmds="Laynuoc" 
+      onmousedown="startMouseCommand('Laynuoc')" 
+      onmouseup="stopMouseCommand('Laynuoc')" 
+      onmouseleave="stopMouseCommand('Laynuoc')">
+      <img src="{{ url_for('static', filename='svg/pump.svg') }}" width="30" height="30">
+    </button>
+    <button disabled style="visibility: hidden;">-</button>
+    <button data-cmds="Dunglaynuoc" onclick="sendCommand('Dunglaynuoc')">
+      <img src="{{ url_for('static', filename='svg/stop.svg') }}" width="30" height="30">
+    </button>
+<!--
+    <button data-cmds="Daynuoc" 
+      onmousedown="startMouseCommand('Daynuoc')" 
+      onmouseup="stopMouseCommand('Daynuoc')" 
+      onmouseleave="stopMouseCommand('Daynuoc')">
+      <img src="{{ url_for('static', filename='svg/leave.svg') }}" width="30" height="30">
+    </button>
+  -->
+  </div>
+  <div class="control-area button-grid">
+    <button data-cmds="Batden" onclick="sendCommand('Batden')">
+    <img src="{{ url_for('static', filename='svg/on.svg') }}" width="30" height="30"> 
+    </button>
+    <button 
+  onclick="window.open('http://192.168.137.53:5000/charts', '_blank')" 
+  style="color: red; border: 2px solid red; background: white; padding: 10px 20px; border-radius: 8px; font-weight: bold; cursor: pointer;">
+  Xem Biểu Đồ
+</button>
+
+    <button data-cmds="Tatden" onclick="sendCommand('Tatden')">
+      <img src="{{ url_for('static', filename='svg/off.svg') }}" width="30" height="30">
+    </button>
+  </div>
+</div>
+  <script>
+    let webControlEnabled = false;
+    let mouseDownCommand = null;
+    let mouseInterval = null;
+    let isMouseActive = false;
+
+    function sendCommand(cmds) {
+      if (!webControlEnabled) return;
+      if (!Array.isArray(cmds)) cmds = [cmds];
+      const pwmValue = document.getElementById("pwmSlider").value;
+
+     fetch("http://192.168.137.53:5000/control", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json"
+  },
+  body: JSON.stringify({ cmds, pwmValue })
+})
+.then(res => res.json())
+.then(data => console.log(data));
+    }
+
+    if (!!window.EventSource) {
+      const source = new EventSource('http://192.168.137.53:5000/sensor_stream');
+      source.onmessage = function (event) {
+        const data = JSON.parse(event.data);
+
+        document.getElementById('acc_x').innerText = data.acc.x;
+        document.getElementById('acc_y').innerText = data.acc.y;
+        document.getElementById('acc_z').innerText = data.acc.z;
+
+        document.getElementById('gyro_x').innerText = data.gyro.x;
+        document.getElementById('gyro_y').innerText = data.gyro.y;
+        document.getElementById('gyro_z').innerText = data.gyro.z;
+
+        document.getElementById('temp').innerText = data.temp;
+        document.getElementById('pressure').innerText = data.pressure;
+        document.getElementById('depth').innerText = data.depth;
+      };
+
+      source.onerror = function () {
+        const ids = ['acc_x', 'acc_y', 'acc_z', 'gyro_x', 'gyro_y', 'gyro_z', 'temp', 'pressure'];
+        ids.forEach(id => document.getElementById(id).innerText = '...');
+      };
+    }
+  window.onload = () => {
+  const modeSwitch = document.getElementById('modeSwitch');
+   toggleMode();
+  const modeLabel = document.getElementById('modeLabel');
+
+  const pwmSlider = document.getElementById("pwmSlider");
+  const pwmValueLabel = document.getElementById("pwmValue");
+  pwmSlider.addEventListener("input", () => {
+    pwmValueLabel.innerText = pwmSlider.value;
+  });
+  // Mặc định là chế độ PS2
+  modeSwitch.checked = false;
+  webControlEnabled = false;
+  modeLabel.innerText = "Chế độ: Tay cầm PS2";
+
+  document.getElementById("controls").style.display = "none";
+  document.getElementById("ps2ImageContainer").style.display = "block";
+
+fetch("http://192.168.137.53:5000/control", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json"
+  },
+  body: JSON.stringify({
+    mode: "set",
+    value: "ps2"
+  })
+});}
+
+const keyToButtonId = {
+  'w': 'Tien',
+  'j': 'Lan',
+  'k': 'Noi',
+  's': 'Lui',
+  'a': 'Trai',
+  'd': 'Phai',
+  'q': 'Quaytrai',
+  'e': 'Quayphai',
+  'u': 'Batden',
+  'i': 'Tatden',
+  'n': 'Laynuoc',
+  'm': 'Daynuoc'
+};
+
+let keysPressed = {};
+let mouseCommands = new Set();
+
+function getCombinedCommand(keysPressed) {
+  const keys = Object.keys(keysPressed).sort();
+  const comboMap = {
+    'a+w': ['Tientrai'],
+    'd+w': ['Tienphai'],
+    'a+s': ['Luitrai'],
+    'd+s': ['Luiphai'],
+  };
+  const combo = keys.join('+');
+  if (comboMap[combo]) return comboMap[combo];
+  return keys.map(k => keyToButtonId[k]).filter(cmds => !!cmds);
+}
+
+document.addEventListener('keydown', function (event) {
+  if (!webControlEnabled) return;
+  const key = event.key.toLowerCase();
+  if (!keysPressed[key] && keyToButtonId[key]) {
+    keysPressed[key] = true;
+  }
+  cmds = getCombinedCommand(keysPressed);
+  if (cmds.length > 0) sendCommand(cmds);
+});
+
+document.addEventListener('keyup', function (event) {
+  if (!webControlEnabled) return;
+  const key = event.key.toLowerCase();
+  delete keysPressed[key];
+  cmds = getCombinedCommand(keysPressed);
+  highlightAllButtons(false);
+  const allCmds = [...new Set([...cmds, ...mouseCommands])];
+  allCmds.forEach(c => highlightButton(c, true));
+
+  if (cmds.length > 0) sendCommand(cmds);
+  else if (mouseCommands.size === 0) sendCommand("Dung");
+});
+
+function startMouseCommand(cmd) {
+  if (!webControlEnabled) return;
+  mouseCommands.add(cmd);
+  const combinedCmds = getCombinedCommand(keysPressed);
+  sendCommand(combinedCmds);
+  highlightAllButtons(false);
+  highlightButton(cmd, true);
+}
+
+function stopMouseCommand(cmds) {
+  if (!webControlEnabled) return;
+  mouseCommands.delete(cmds);
+
+  cmds = getCombinedCommand(keysPressed);
+  const allCmds = [...new Set([...cmds, ...mouseCommands])];
+
+  highlightAllButtons(false);
+
+  if (allCmds.length > 0) {
+    sendCommand(cmds);
+    allCmds.forEach(c => highlightButton(c, true));
+  } else {
+    sendCommand("Dung");
+  }
+}
+
+function highlightButton(command, active) {
+  const button = document.querySelector(`button[data-cmds="${command}"]`);
+  if (button) {
+    if (active) button.classList.add('active');
+    else button.classList.remove('active');
+  }
+}
+
+function highlightAllButtons(active) {
+  const buttons = document.querySelectorAll('button[data-cmds]');
+  buttons.forEach(btn => {
+    if (active) btn.classList.add('active');
+    else btn.classList.remove('active');
+  });
+}
+
+let currentMode = "ps2"; 
+
+setInterval(() => {
+  if (!webControlEnabled && currentMode === "web") return;
+
+  const cmds = getCombinedCommand(keysPressed);
+  const allCmds = [...new Set([...cmds, ...mouseCommands])];
+
+  const fallbackCmd = currentMode === "ps2" ? "DungPS2" : "Dung";
+
+  if (allCmds.length > 0) {
+    sendCommand(allCmds);
+    highlightAllButtons(false);
+    allCmds.forEach(cmd => highlightButton(cmd, true));
+  } else {
+    sendCommand(fallbackCmd); // Gửi Dung hoặc DungPS2 liên tục
+  }
+}, 100);
+
+setInterval(() => {
+  fetch("http://192.168.137.53:5000/get_mode")
+    .then(res => {  
+      if (!res.ok) throw new Error("Không lấy được chế độ từ Pi");
+      return res.json();
+    })
+    .then(modeData => {
+      currentMode = modeData.mode; 
+      if (modeData.mode === "web") return;
+
+      fetch("http://localhost:8000/ps2_loop")
+        .then(res => {
+          if (!res.ok) throw new Error("ps2_loop không tồn tại");
+          return res.json();
+        })
+        .then(data => {
+          if (data.status === "idle" || data.status === "no_data") return;
+          const pwmLeftPS2 = parseFloat(data.pwmLeftPS2 || 0);
+          const pwmRightPS2 = parseFloat(data.pwmRightPS2 || 0);
+          const cmdList = data.commands || [];
+
+                    // Cập nhật vị trí joystick từ giá trị thật
+          const lx = parseInt(data.LeftJoyX || 0);
+          const ly = parseInt(data.LeftJoyY || 0);
+          const rx = parseInt(data.RightJoyX || 0);
+
+          const leftStick = document.getElementById("stickLeft");
+          const leftOutput = document.getElementById("outputLeft");
+          const leftContainer = document.getElementById("joystickLeft");
+          const leftRadius = leftContainer.offsetWidth / 2 - leftStick.offsetWidth / 2;
+          const leftX = (lx / 255) * leftRadius;
+          const leftY = (-ly / 255) * leftRadius;
+          leftStick.style.transform = `translate(${leftX}px, ${leftY}px)`;
+          leftOutput.textContent = `X: ${lx}, Y: ${ly}`;
+
+          const rightStick = document.getElementById("stickRight");
+          const rightOutput = document.getElementById("outputRight");
+          const rightContainer = document.getElementById("joystickRight");
+          const rightRadius = rightContainer.offsetWidth / 2 - rightStick.offsetWidth / 2;
+          const rightX = (rx / 255) * rightRadius;
+          const rightY = 0; // Nếu không có RightJoyY thì để y=0
+          rightStick.style.transform = `translate(${rightX}px, ${rightY}px)`;
+          rightOutput.textContent = `X: ${rx}, Y: 0`;
+
+          const buttons = ['btn_up', 'btn_down', 'btn_left', 'btn_right', 'btn_1', 'btn_2', 'btn_3', 'btn_4'];
+          buttons.forEach(id => document.getElementById(id)?.classList.remove('active'));
+
+          if (cmdList.includes("BatdenPS2")) document.getElementById("btn_up")?.classList.add("active");
+          if (cmdList.includes("TatdenPS2")) document.getElementById("btn_down")?.classList.add("active");
+          if (cmdList.includes("QuaytraiPS2")) document.getElementById("btn_left")?.classList.add("active");
+          if (cmdList.includes("QuayphaiPS2")) document.getElementById("btn_right")?.classList.add("active");
+          if (cmdList.includes("LaynuocPS2")) document.getElementById("btn_1")?.classList.add("active");
+          if (cmdList.includes("DaynuocPS2")) document.getElementById("btn_2")?.classList.add("active");
+        })
+        .catch(err => console.error("Lỗi /ps2_loop:", err));
+    })
+    .catch(err => console.error("Lỗi /get_mode:", err));
+}, 50);
+
+function sendPWM(value) {
+  document.getElementById("pwmValue").innerText = value;
+  
+  fetch("http://192.168.137.53:5000/control", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ pwmValue: value })
+  });
+}
+
+function sendSetpoints() {
+  const pitch = parseFloat(document.getElementById("setpoint_pitch").value) || 0;
+  const yaw = parseFloat(document.getElementById("setpoint_yaw").value) || 0;
+  const roll = parseFloat(document.getElementById("setpoint_roll").value) || 0;
+  const Dosau = parseFloat(document.getElementById("setpoint_dosau").value) || 0;
+  fetch("http://192.168.137.53:5000/control", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+      cmds: "PID_Setpoints",
+      pitch: pitch,
+      yaw: yaw,
+      roll: roll
+    })
+  });
+}
+const orientationSource = new EventSource("http://192.168.137.53:5000/orientation_stream");
+orientationSource.onmessage = function(event) {
+  const data = JSON.parse(event.data);
+  console.log("Orientation Data:", data);  // Thêm dòng này
+  document.getElementById("calculated_pitch").textContent = data.pitch.toFixed(2);
+  document.getElementById("calculated_roll").textContent = data.roll.toFixed(2);
+  document.getElementById("calculated_yaw").textContent = data.yaw.toFixed(2);
+};
+
+function togglePIDMode() {
+  const pidToggle = document.getElementById("pidToggle");
+  const pidStatusText = document.getElementById("pidStatusText");
+  const pidEnabled = pidToggle.checked;
+
+  pidStatusText.innerText = pidEnabled ? "Đang ở chế độ PID" : "Không ở chế độ PID";
+  pidStatusText.style.color = pidEnabled ? "green" : "red";
+
+  // Gửi trạng thái PID về Raspberry Pi
+  fetch("http://192.168.137.53:5000/control", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ pid_mode: pidEnabled })
+  });
+}
+function toggleMode() {
+console.log(">> toggleMode() được gọi");
+  const checkbox = document.getElementById('modeSwitch');
+  const label = document.getElementById('modeLabel');
+  webControlEnabled = checkbox.checked;
+
+  label.innerText = "Chế độ: " + (webControlEnabled ? "Web" : "Tay cầm PS2");
+
+  const controls = document.getElementById("controls");
+  const ps2Image = document.getElementById("ps2ImageContainer");
+  const pwmContainer = document.getElementById("pwmContainer");
+  if (webControlEnabled) {
+    controls.style.display = "block";
+    ps2Image.style.display = "none";
+    pwmContainer.style.display = "block";
+  } else {
+    controls.style.display = "none";
+    ps2Image.style.display = "block";
+    pwmContainer.style.display = "none";
+  }
+
+  // ✅ Gửi yêu cầu thay đổi chế độ lên Flask
+  fetch("http://192.168.137.53:5000/control", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      mode: "set",
+      value: webControlEnabled ? "web" : "ps2"
+    })
+  });
+}
+
+let isAuto = false;
+
+function toggleAutoMode() {
+  const checkbox = document.getElementById("autoToggle");
+  const label = document.getElementById("autoModeLabel");
+  const inputBox = document.getElementById("targetInput");
+
+  isAuto = checkbox.checked;
+  label.innerText = isAuto ? "Chế độ: Auto" : "Chế độ: Manual";
+  inputBox.style.display = isAuto ? "block" : "none";
+
+  // Gửi chế độ Auto / Manual về Raspberry Pi
+  fetch("http://192.168.137.53:5000/control", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ auto_mode: isAuto })
+  });
+}
+
+function sendTargetCoordinates() {
+  const accx = parseFloat(document.getElementById("target_x").value) || 0;
+  const accy = parseFloat(document.getElementById("target_y").value) || 0;
+  const accz = parseFloat(document.getElementById("target_z").value) || 0;
+
+  fetch("http://192.168.137.53:5000/control", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      cmds: "Set_Target_XYZ",
+      accx: accx,
+      accy: accy,
+      accz: accz,
+    })
+  });
+}
+
+</script>
+</body>
+</html>
